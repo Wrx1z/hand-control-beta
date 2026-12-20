@@ -1,0 +1,11 @@
+{
+  "pinch_on": 0.42,
+  "pinch_off": 0.425,
+  "stable_frames": 2,
+  "click_max_seconds": 0.9,
+  "margin": 0.15,
+  "smoothing": 0.22,
+  "deadzone": 0.006,
+  "click_freeze_seconds": 0.25,
+  "thumb_drag_seconds": 1.5
+}
