@@ -12,7 +12,7 @@ class Settings:
     smoothing: float = 0.22
     deadzone: float = 0.006
     click_freeze_seconds: float = 0.25
-    thumb_drag_seconds: float = 1.5
+    thumb_drag_seconds: float = 0.3
 
 class Engine:
     def __init__(self, config=None):
@@ -28,6 +28,7 @@ class Engine:
         self.dragging = False
         self.drag_source = None
         self.started = None
+        self.left_release_started = None
         self.counts = {'left': 0, 'right': 0, 'double': 0, 'drag': 0}
         self.filtered = None
         self.freeze_until = 0.0
@@ -128,6 +129,11 @@ class Engine:
             if any(ratios[other] < self.c.pinch_on and ratios[other] < ratios[name]
                    for other in ('left', 'right', 'double') if other != name):
                 desired = False
+            if name == 'left':
+                if active and not desired and self.left_release_started is None:
+                    self.left_release_started = now
+                elif desired:
+                    self.left_release_started = None
             self.counts[name] = self.counts[name]+1 if desired != active else 0
             if self.counts[name] >= self.c.stable_frames:
                 self.counts[name] = 0
@@ -139,11 +145,12 @@ class Engine:
                     if desired:
                         self.started = now
                     else:
-                        if (self.started is not None and now - self.started <= self.c.click_max_seconds
+                        if (self.started is not None and (self.left_release_started or now) - self.started < min(self.c.click_max_seconds, self.c.thumb_drag_seconds)
                                 and not (self.right or self.double or ratios['right'] < self.c.pinch_on or ratios['double'] < self.c.pinch_on)):
                             actions.append(('click',))
                         self.started = None
         if (self.left and self.started is not None and not self.dragging
+                and ratios['left'] < self.c.pinch_off
                 and now - self.started >= self.c.thumb_drag_seconds):
             self.dragging = True
             self.drag_source = 'thumb'

@@ -45,7 +45,8 @@ goto menu
 echo.
 echo WARNING: the program can move and click your mouse.
 echo Starts paused. SPACE toggles, ESC exits.
-echo Move the mouse to a screen corner for emergency stop.
+echo Corner fail-safe is disabled. To stop, focus the camera window
+echo and press Q or ESC, or click STOP.
 echo.
 choice /c YN /n /m "Continue? [Y/N]: "
 if errorlevel 2 goto menu

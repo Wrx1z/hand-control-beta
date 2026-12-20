@@ -12,7 +12,7 @@ def run(e, points, start=0):
 
 def test_click_once_on_release():
     e=Engine(); run(e, hand()); run(e,hand(left=True),1)
-    assert ('click',) in run(e,hand(),1.3)
+    assert ('click',) in run(e,hand(),1.16)
     assert ('click',) not in run(e,hand(),2)
 
 def test_drag_released_on_hand_loss():
@@ -30,10 +30,10 @@ def test_drag_release_and_no_extra_click():
     assert ('up',) in actions and ('click',) not in actions
 
 
-def test_long_thumb_index_not_click_or_drag():
+def test_long_thumb_index_triggers_drag():
     e=Engine(); run(e,hand(left=True),1)
-    assert ('down',) not in run(e,hand(left=True),2)
-    assert ('click',) not in run(e,hand(),3)
+    assert ('down',) in run(e,hand(left=True),2)
+    assert ('up',) in run(e,hand(),3)
 
 def test_right_click_once():
     e=Engine(); assert ('right',) in run(e, hand(right=True),1)
@@ -219,11 +219,11 @@ def test_scroll_responds_to_small_movement():
     assert any(a[0]=='scroll' and a[1]>0 for a in e.update(p,2))
 
 
-def test_thumb_index_held_one_and_half_seconds_starts_and_releases_drag():
+def test_thumb_index_held_point_three_seconds_starts_and_releases_drag():
     e = Engine(); p = hand(left=True)
     e.update(p, 1.0); e.update(p, 1.05)
-    assert ('down',) not in e.update(p, 2.5)
-    assert ('down',) in e.update(p, 2.56)
+    assert ('down',) not in e.update(p, 1.3)
+    assert ('down',) in e.update(p, 1.36)
     assert e.dragging and e.drag_source == 'thumb'
     p[8] = (.6, .25); p[4] = p[8]
     assert any(a[0] == 'move' for a in e.update(p, 4.2))
@@ -240,9 +240,10 @@ def test_thumb_drag_loss_releases_button():
     assert e.lost() == [('up',)]
 
 
-def test_thumb_index_medium_hold_does_not_click_or_drag():
+def test_hold_longer_than_threshold_triggers_drag():
     e=Engine(); p=hand(left=True)
     e.update(p, 1); e.update(p, 1.1)
-    assert ('down',) not in e.update(p, 2.2)
-    e.update(hand(), 2.25)
-    assert ('click',) not in e.update(hand(), 2.3)
+    assert ('down',) in e.update(p, 1.41)
+    e.update(hand(), 1.5)
+    actions=e.update(hand(), 1.55)
+    assert ('up',) in actions and ('click',) not in actions

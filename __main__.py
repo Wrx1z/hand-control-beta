@@ -1,7 +1,6 @@
 import argparse
 import json
 import os
-import subprocess
 import sys
 import time
 import urllib.request
@@ -58,7 +57,7 @@ def make_help_panel(width):
     if font is None:
         font = ImageFont.load_default()
     lines = ['ПРАВАЯ: указательный — курсор',
-             'Большой + указательный: клик; 1,5 сек — перетаскивание',
+             'Большой + указательный: клик; 0,3 сек — перетаскивание',
              'Указательный + мизинец — перетаскивание',
              'Большой + средний — правый клик; + безымянный — двойной',
              'Указательный + средний вверх и движение — скролл',
@@ -89,6 +88,18 @@ def get_model():
     return MODEL
 
 
+
+def screen_position(x, y, width, height):
+    """Map normalized coordinates onto the entire screen, including corners."""
+    return (max(0, min(width - 1, round(x * (width - 1)))),
+            max(0, min(height - 1, round(y * (height - 1)))))
+
+
+def open_windows_keyboard():
+    # ShellExecute can ask for UAC consent; do not bypass Windows elevation.
+    os.startfile('osk.exe')
+
+
 def main():
     parser = argparse.ArgumentParser(description='Webcam hand mouse. Dry-run by default.')
     parser.add_argument('--live', action='store_true', help='enable real mouse input (starts paused)')
@@ -110,7 +121,7 @@ def main():
     mouse = None
     if args.live:
         import pyautogui as mouse
-        mouse.FAILSAFE = True
+        mouse.FAILSAFE = False
         mouse.PAUSE = 0
     model = get_model()
     opts = HandLandmarkerOptions(base_options=BaseOptions(model_asset_path=str(model)), running_mode=RunningMode.VIDEO, num_hands=4, min_hand_detection_confidence=0.6, min_hand_presence_confidence=0.6, min_tracking_confidence=0.6)
@@ -227,7 +238,7 @@ def main():
                             if mouse:
                                 if kind == 'move':
                                     sw,sh = mouse.size()
-                                    mouse.moveTo(round(action[1]*(sw-1)), round(action[2]*(sh-1)))
+                                    mouse.moveTo(*screen_position(action[1], action[2], sw, sh))
                                 elif kind == 'click': mouse.click()
                                 elif kind == 'right': mouse.click(button='right')
                                 elif kind == 'double': mouse.doubleClick(interval=0.1)
@@ -249,9 +260,9 @@ def main():
                             if kind == 'keyboard':
                                 if sys.platform == 'win32':
                                     try:
-                                        subprocess.Popen(['osk.exe'], close_fds=True)
+                                        open_windows_keyboard()
                                     except OSError as exc:
-                                        print(f'Cannot open keyboard: {exc}', file=sys.stderr)
+                                        print(f'Cannot open Windows keyboard: {exc}. Open it from Windows Accessibility settings.', file=sys.stderr)
                                 else:
                                     print('On-screen keyboard gesture is supported on Windows only.', file=sys.stderr)
                             elif kind in ('volumeup', 'volumedown'):

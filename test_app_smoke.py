@@ -72,3 +72,19 @@ def test_nearest_hand_selection_keeps_small_hands():
     assert nearest_hand_indices(hands, 640, 480) == [2, 3]
     assert nearest_hand_indices([landmarks(.01)], 640, 480) == [0]
     assert nearest_hand_indices([], 640, 480) == []
+
+
+def test_generated_cursor_positions_include_corners():
+    from handcontrol.__main__ import screen_position
+    assert screen_position(0,0,1920,1080) == (0,0)
+    assert screen_position(1,1,1920,1080) == (1919,1079)
+    assert screen_position(.5,.5,1920,1080) == (960,540)
+
+
+def test_keyboard_opens_with_windows_shell(monkeypatch):
+    import os
+    from handcontrol.__main__ import open_windows_keyboard
+    open_file = MagicMock()
+    monkeypatch.setattr(os, 'startfile', open_file, raising=False)
+    open_windows_keyboard()
+    open_file.assert_called_once_with('osk.exe')
