@@ -7,5 +7,6 @@
   "smoothing": 0.22,
   "deadzone": 0.006,
   "click_freeze_seconds": 0.25,
-  "thumb_drag_seconds": 0.3
+  "thumb_drag_seconds": 0.3,
+  "scroll_step": 0.008
 }

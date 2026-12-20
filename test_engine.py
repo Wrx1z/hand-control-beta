@@ -247,3 +247,38 @@ def test_hold_longer_than_threshold_triggers_drag():
     e.update(hand(), 1.5)
     actions=e.update(hand(), 1.55)
     assert ('up',) in actions and ('click',) not in actions
+
+
+def pinky_scroll_hand(yshift=0):
+    p=hand()
+    p[0]=(.5,.8+yshift); p[9]=(.5,.4+yshift)
+    p[4]=(.2,.55+yshift)
+    p[6]=(.35,.45+yshift); p[8]=(.35,.65+yshift)
+    p[10]=(.48,.45+yshift); p[12]=(.48,.65+yshift)
+    p[14]=(.60,.45+yshift); p[16]=(.60,.65+yshift)
+    p[18]=(.75,.45+yshift); p[20]=(.75,.25+yshift)
+    return p
+
+
+def test_pinky_scroll_small_motion_both_directions():
+    e=Engine(); p=pinky_scroll_hand()
+    e.update(p,1); e.update(p,1.05)
+    up=e.update(pinky_scroll_hand(-.010),1.1)
+    assert any(a[0]=='scroll' and a[1]>0 for a in up)
+    assert not any(a[0]=='move' for a in up)
+    down=e.update(pinky_scroll_hand(.010),1.15)
+    assert any(a[0]=='scroll' and a[1]<0 for a in down)
+
+
+def test_index_pinky_pinch_remains_drag_not_scroll():
+    e=Engine(); p=pinky_scroll_hand(); p[20]=p[8]
+    actions=e.update(p,1)+e.update(p,1.1)
+    assert ('down',) in actions
+    assert not any(a[0]=='scroll' for a in actions)
+
+
+def test_pinky_scroll_accumulates_subthreshold_motion():
+    e=Engine(); p=pinky_scroll_hand()
+    e.update(p,1); e.update(p,1.1)
+    assert not any(a[0]=='scroll' for a in e.update(pinky_scroll_hand(-.004),1.2))
+    assert any(a[0]=='scroll' for a in e.update(pinky_scroll_hand(-.009),1.3))

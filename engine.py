@@ -13,6 +13,7 @@ class Settings:
     deadzone: float = 0.006
     click_freeze_seconds: float = 0.25
     thumb_drag_seconds: float = 0.3
+    scroll_step: float = 0.008
 
 class Engine:
     def __init__(self, config=None):
@@ -25,6 +26,7 @@ class Engine:
         self.double = False
         self.scroll_y = None
         self.scroll_frames = 0
+        self.scroll_kind = None
         self.dragging = False
         self.drag_source = None
         self.started = None
@@ -45,30 +47,36 @@ class Engine:
         palm = max(dist(0, 9), 1e-6)
         ratios = {'left': dist(4, 8)/palm, 'right': dist(4, 12)/palm, 'double': dist(4, 16)/palm, 'drag': dist(8, 20)/palm}
         actions = []
-        # Two extended fingers with the other two folded: scrolling mode.
-        # Suspend mouse movement and clicks while scrolling; release any drag.
-        scroll_pose = (points[8][1] < points[6][1] and points[12][1] < points[10][1]
-                       and points[16][1] > points[14][1] and points[20][1] > points[18][1]
-                       and min(ratios.values()) > self.c.pinch_off)
-        self.scroll_frames = self.scroll_frames + 1 if scroll_pose else 0
+        # Upright hand: either pinky only, or index+middle, with no pinches.
+        # Pinky+index touching is reserved for dragging, never for scrolling.
+        no_pinch = min(ratios.values()) > self.c.pinch_off
+        pinky_pose = (points[20][1] < points[18][1] and points[8][1] > points[6][1]
+                      and points[12][1] > points[10][1] and points[16][1] > points[14][1])
+        two_pose = (points[8][1] < points[6][1] and points[12][1] < points[10][1]
+                    and points[16][1] > points[14][1] and points[20][1] > points[18][1])
+        kind = ('pinky' if pinky_pose else 'two' if two_pose else None) if no_pinch and not self.dragging else None
+        if kind != self.scroll_kind:
+            self.scroll_kind = kind
+            self.scroll_frames = 0
+            self.scroll_y = None
+        self.scroll_frames = self.scroll_frames + 1 if kind else 0
         if self.scroll_frames >= self.c.stable_frames:
-            if self.dragging:
-                actions.append(('up',))
-            self.left = self.right = self.double = self.dragging = False
-            self.drag_source = None
+            self.left = self.right = self.double = False
             self.started = None
             self.counts = dict.fromkeys(self.counts, 0)
-            y = (points[8][1] + points[12][1]) / 2
+            y = points[0][1] if kind == 'pinky' else (points[8][1] + points[12][1]) / 2
             if self.scroll_y is not None:
                 delta = self.scroll_y - y
-                if abs(delta) >= .012:
-                    actions.append(('scroll', max(-4, min(4, int(delta / .012)))))
-                    self.scroll_y = y
+                if abs(delta) >= self.c.scroll_step:
+                    steps = max(-4, min(4, int(delta / self.c.scroll_step)))
+                    actions.append(('scroll', steps))
+                    self.scroll_y -= steps * self.c.scroll_step
             else:
                 self.scroll_y = y
             self.filtered = None
             return actions
-        self.scroll_y = None
+        if not kind:
+            self.scroll_y = None
         # The index tip is the pointer; margin makes the full screen reachable.
         m = self.c.margin
         target = tuple(max(0.0, min(1.0, (v-m)/(1-2*m))) for v in points[8][:2])

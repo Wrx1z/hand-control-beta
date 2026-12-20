@@ -60,7 +60,7 @@ def make_help_panel(width):
              'Большой + указательный: клик; 0,3 сек — перетаскивание',
              'Указательный + мизинец — перетаскивание',
              'Большой + средний — правый клик; + безымянный — двойной',
-             'Указательный + средний вверх и движение — скролл',
+             'Мизинец вверх, двигать руку — скролл',
              'ЛЕВАЯ: большой + указательный и движение — громкость',
              'Большой + средний — следующий трек',
              'Большой + безымянный — предыдущий трек',
@@ -112,7 +112,7 @@ def main():
     cfg = json.loads(Path(args.config).read_text(encoding='utf-8')) if Path(args.config).exists() else {}
     cfg.pop('min_palm_size', None)  # Old configs: no minimum hand-size filter.
     settings = Settings(**cfg)
-    if not (0 <= settings.margin < .5 and 0 < settings.smoothing <= 1 and 0 < settings.pinch_on < settings.pinch_off and settings.stable_frames >= 1 and settings.click_max_seconds > 0 and 0 <= settings.deadzone < 0.1 and 0 <= settings.click_freeze_seconds <= 2 and settings.thumb_drag_seconds > 0):
+    if not (0 <= settings.margin < .5 and 0 < settings.smoothing <= 1 and 0 < settings.pinch_on < settings.pinch_off and settings.stable_frames >= 1 and settings.click_max_seconds > 0 and 0 <= settings.deadzone < 0.1 and 0 <= settings.click_freeze_seconds <= 2 and settings.thumb_drag_seconds > 0 and 0.001 <= settings.scroll_step <= 0.1):
         raise ValueError('Invalid configuration; see README')
     import cv2
     import mediapipe as mp
